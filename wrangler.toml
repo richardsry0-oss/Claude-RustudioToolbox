@@ -1,0 +1,8 @@
+name = "claude-rustudio-toolbox"
+main = "src/index.ts"
+compatibility_date = "2026-12-12"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Keep importing disabled until the Worker is protected with authentication.
+ENABLE_RUSTUDIO_IMPORT = "false"
