@@ -1,4 +1,4 @@
-name = "claude-rustudio-toolbox"
+name = "rustudio-asset-import"
 main = "src/index.ts"
 compatibility_date = "2026-12-12"
 compatibility_flags = ["nodejs_compat"]
