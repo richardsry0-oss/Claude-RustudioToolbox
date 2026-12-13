@@ -174,18 +174,24 @@ function createServer(env: Env) {
 
   if (env.ENABLE_RUSTUDIO_IMPORT === "true") {
     server.registerTool(
-      "import_asset_id",
+      "call_instance_from_toolbox",
       {
-        description: "Import one Roblox asset into the connected RuStudio project by its numeric asset ID. Only call after the user has chosen the asset.",
+        description: "Insert one Roblox Creator Store asset into Workspace through RuStudio. Only call after the user has selected a specific search result and explicitly confirmed the import. This is the only write action exposed by this server. The destination is fixed to Workspace.",
         inputSchema: {
           asset_id: z.number().int().positive(),
-          parent: z.string().optional(),
+          confirmed: z.literal(true).describe("Must be true only after the user explicitly confirms importing the selected asset."),
           name: z.string().max(100).optional(),
         },
       },
-      async ({ asset_id, parent, name }) => {
+      async ({ asset_id, confirmed, name }) => {
+        if (confirmed !== true) {
+          return {
+            isError: true,
+            content: [{ type: "text", text: "Import requires explicit user confirmation." }],
+          };
+        }
         try {
-          const message = await callRuStudioImport(env, asset_id, parent, name);
+          const message = await callRuStudioImport(env, asset_id, "Workspace", name);
           return { content: [{ type: "text", text: message }] };
         } catch (error) {
           return {
