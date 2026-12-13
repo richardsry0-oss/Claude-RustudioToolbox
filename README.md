@@ -40,7 +40,9 @@ A single remote MCP server intended for Claude mobile. It combines Roblox Creato
 
 ## Deploy
 
-Set secrets with Wrangler (do not put their values in source control):
+This repository deploys a separate Worker named `rustudio-asset-import`. Do not use the existing `claude-rustudio-toolbox` Worker name, which belongs to the ChatGPT bridge.
+
+Set secrets on `rustudio-asset-import` with Wrangler (do not put their values in source control):
 
 ```sh
 npx wrangler secret put CLIENT_AUTH_TOKEN
