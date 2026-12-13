@@ -15,9 +15,11 @@ A single remote MCP server intended for Claude mobile. It combines Roblox Creato
 
 ## Important security notes
 
-- Import is **disabled by default**. The Worker only registers `call_instance_from_toolbox` when `ENABLE_RUSTUDIO_IMPORT=true`. The tool requires a confirmed selection and always targets `Workspace`.
-- Before enabling import on a public Worker, protect the Worker endpoint with an authentication layer that Claude supports. Do not leave an import-capable endpoint publicly accessible.
-- Store any upstream RuStudio authorization value as a Worker secret, never in this repository.
+- Import is **disabled by default**. The Worker only registers `call_instance_from_toolbox` when `ENABLE_RUSTUDIO_IMPORT=true` **and** a separate `CLIENT_AUTH_TOKEN` secret of at least 32 characters is configured.
+- When import is enabled, every non-root MCP request must include `Authorization: Bearer <CLIENT_AUTH_TOKEN>`. Requests without the correct token are rejected with HTTP 401. If the token is missing or too short, the endpoint fails closed with HTTP 503.
+- `CLIENT_AUTH_TOKEN` is a client-to-Worker credential. `RUSTUDIO_MCP_BEARER_TOKEN` is a separate Worker-to-RuStudio credential. Never reuse or expose the upstream token as the client token.
+- The import tool requires explicit confirmation and always targets `Workspace`.
+- Store both authorization values as Worker secrets, never in this repository. Configure the MCP client to send the client token as an Authorization bearer header before enabling import.
 - Never commit `.dev.vars`, tokens, passwords, or private tunnel details.
 - The RuStudio bridge is a compatibility starter. It must be tested against the exact RuStudio MCP endpoint before relying on it; some servers require a different protocol version, authentication method, or session behavior.
 
@@ -25,10 +27,11 @@ A single remote MCP server intended for Claude mobile. It combines Roblox Creato
 
 1. Install Node.js and npm.
 2. Run `npm install`.
-3. Create a local `.dev.vars` file with:
+3. Create a local `.dev.vars` file:
    ```dotenv
    ENABLE_RUSTUDIO_IMPORT=false
-   # Add only after confirming the endpoint and its authentication:
+   # Only set after configuring the MCP client to send this bearer token:
+   # CLIENT_AUTH_TOKEN=use-a-random-secret-at-least-32-characters-long
    # RUSTUDIO_MCP_URL=https://your-private-tunnel.example/mcp
    # RUSTUDIO_MCP_BEARER_TOKEN=...
    ```
@@ -37,13 +40,21 @@ A single remote MCP server intended for Claude mobile. It combines Roblox Creato
 
 ## Deploy
 
-Deploy with Wrangler after configuring Worker secrets and an authentication layer:
+Set secrets with Wrangler (do not put their values in source control):
+
+```sh
+npx wrangler secret put CLIENT_AUTH_TOKEN
+npx wrangler secret put RUSTUDIO_MCP_URL
+npx wrangler secret put RUSTUDIO_MCP_BEARER_TOKEN
+```
+
+Keep `ENABLE_RUSTUDIO_IMPORT=false` until the MCP client has been configured with the matching `Authorization: Bearer` header and the RuStudio bridge has been tested. Only then enable importing and deploy:
 
 ```sh
 npm run deploy
 ```
 
-Then connect Claude to the deployed `/mcp` URL. Do not enable importing until the Worker is access-controlled and the RuStudio bridge has been tested.
+Do not enable importing until the Worker is access-controlled and the RuStudio bridge has been tested.
 
 ## Creator Store API
 

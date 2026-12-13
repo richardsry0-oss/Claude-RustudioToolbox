@@ -4,6 +4,7 @@ import { z } from "zod";
 
 interface Env {
   ENABLE_RUSTUDIO_IMPORT?: string;
+  CLIENT_AUTH_TOKEN?: string;
   RUSTUDIO_MCP_URL?: string;
   RUSTUDIO_MCP_BEARER_TOKEN?: string;
 }
@@ -24,6 +25,17 @@ type JsonRpcMessage = {
   result?: unknown;
   error?: { code?: number; message?: string };
 };
+
+function constantTimeEqual(left: string, right: string): boolean {
+  const a = new TextEncoder().encode(left);
+  const b = new TextEncoder().encode(right);
+  let difference = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    difference |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  }
+  return difference === 0;
+}
 
 async function readRpcResponse(response: Response): Promise<JsonRpcMessage> {
   const body = await response.text();
@@ -172,7 +184,7 @@ function createServer(env: Env) {
     },
   );
 
-  if (env.ENABLE_RUSTUDIO_IMPORT === "true") {
+  if (env.ENABLE_RUSTUDIO_IMPORT === "true" && env.CLIENT_AUTH_TOKEN) {
     server.registerTool(
       "call_instance_from_toolbox",
       {
@@ -208,11 +220,28 @@ function createServer(env: Env) {
 
 export default {
   fetch(request: Request, env: Env, ctx: ExecutionContext) {
-    if (new URL(request.url).pathname === "/") {
+    const url = new URL(request.url);
+    if (url.pathname === "/") {
       return new Response("Claude RustudioToolbox MCP is running. Connect to /mcp.", {
         headers: { "content-type": "text/plain; charset=utf-8" },
       });
     }
+
+    // Import stays unavailable until both the feature flag and a separate client token exist.
+    if (env.ENABLE_RUSTUDIO_IMPORT === "true") {
+      if (!env.CLIENT_AUTH_TOKEN || env.CLIENT_AUTH_TOKEN.length < 32) {
+        return new Response("Import is unavailable: configure a separate CLIENT_AUTH_TOKEN secret.", { status: 503 });
+      }
+      const authorization = request.headers.get("authorization") ?? "";
+      const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!constantTimeEqual(suppliedToken, env.CLIENT_AUTH_TOKEN)) {
+        return new Response("Unauthorized", {
+          status: 401,
+          headers: { "www-authenticate": "Bearer" },
+        });
+      }
+    }
+
     return createMcpHandler(() => createServer(env))(request, env, ctx);
   },
 };
