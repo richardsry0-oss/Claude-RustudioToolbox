@@ -5,7 +5,7 @@ A single remote MCP server intended for Claude mobile. It combines Roblox Creato
 ## Tools
 
 - `search_toolbox` — searches Creator Store assets by keyword and category.
-- `import_asset_id` — forwards a user-selected asset ID to the existing RuStudio MCP tool named `import_asset_id`.
+- `call_instance_from_toolbox` — imports one user-selected and explicitly confirmed asset into `Workspace` through RuStudio. It is the only write action exposed by this server; the destination is fixed.
 
 ## Stack
 
@@ -15,7 +15,7 @@ A single remote MCP server intended for Claude mobile. It combines Roblox Creato
 
 ## Important security notes
 
-- Import is **disabled by default**. The Worker only registers `import_asset_id` when `ENABLE_RUSTUDIO_IMPORT=true`.
+- Import is **disabled by default**. The Worker only registers `call_instance_from_toolbox` when `ENABLE_RUSTUDIO_IMPORT=true`. The tool requires a confirmed selection and always targets `Workspace`.
 - Before enabling import on a public Worker, protect the Worker endpoint with an authentication layer that Claude supports. Do not leave an import-capable endpoint publicly accessible.
 - Store any upstream RuStudio authorization value as a Worker secret, never in this repository.
 - Never commit `.dev.vars`, tokens, passwords, or private tunnel details.
